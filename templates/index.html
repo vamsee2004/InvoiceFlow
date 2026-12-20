@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}InvoiceFlow - Professional Invoicing{% endblock %}
+
+{% block content %}
+<div class="row text-center py-5">
+    <div class="col-md-8 mx-auto">
+        <h1 class="display-4 fw-bold mb-4">Simple Invoicing for Freelancers & Small Businesses</h1>
+        <p class="lead mb-4">Create professional PDF invoices, track payments, manage clients, and get paid faster.</p>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card p-4 shadow-sm h-100">
+                    <i class="fas fa-file-pdf fa-3x text-primary mb-3"></i>
+                    <h3>PDF Invoices</h3>
+                    <p>Generate professional invoices with your branding and send them to clients.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card p-4 shadow-sm h-100">
+                    <i class="fas fa-credit-card fa-3x text-success mb-3"></i>
+                    <h3>Payment Tracking</h3>
+                    <p>Track pending, paid, and overdue invoices in one dashboard.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card p-4 shadow-sm h-100">
+                    <i class="fas fa-envelope fa-3x text-info mb-3"></i>
+                    <h3>Email Reminders</h3>
+                    <p>Automatically send payment reminders to clients.</p>
+                </div>
+            </div>
+        </div>
+        <div class="mt-5">
+            <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg px-5">
+                <i class="fas fa-user-plus me-2"></i>Get Started Free
+            </a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline-primary btn-lg px-5 ms-3">
+                Already have an account?
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

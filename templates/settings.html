@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - InvoiceFlow{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-cog me-2"></i>Business Settings</h2>
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ form.business_name.label(class="form-label") }}
+                        {{ form.business_name(class="form-control", placeholder="Your Business Name") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.business_address.label(class="form-label") }}
+                        {{ form.business_address(class="form-control", rows="3", placeholder="Business Address") }}
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                {{ form.business_phone.label(class="form-label") }}
+                                {{ form.business_phone(class="form-control", placeholder="Phone Number") }}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                {{ form.business_email.label(class="form-label") }}
+                                {{ form.business_email(class="form-control", placeholder="business@example.com") }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        {{ form.gst_number.label(class="form-label") }}
+                        {{ form.gst_number(class="form-control", placeholder="GST Number (optional)") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.currency_symbol.label(class="form-label") }}
+                        {{ form.currency_symbol(class="form-control", placeholder="₹") }}
+                    </div>
+                    {{ form.submit(class="btn btn-primary w-100 py-2") }}
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

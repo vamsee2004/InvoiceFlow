@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Clients - InvoiceFlow{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-users me-2"></i>Clients</h2>
+    <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addClientModal">
+        <i class="fas fa-plus me-1"></i>Add Client
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>GST Number</th>
+                    <th>Invoices</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                <tr>
+                    <td><strong>{{ client.name }}</strong></td>
+                    <td>{{ client.email or '-' }}</td>
+                    <td>{{ client.phone or '-' }}</td>
+                    <td>{{ client.gst_number or '-' }}</td>
+                    <td>{{ client.invoices|length }}</td>
+                    <td>
+                        <a href="{{ url_for('view_invoice', invoice_id=client.invoices[0].id) if client.invoices else '#' }}" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-file-invoice"></i>
+                        </a>
+                        <form action="{{ url_for('delete_client', client_id=client.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this client?')">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not clients %}
+                <tr><td colspan="6" class="text-center text-muted">No clients yet.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Client Modal -->
+<div class="modal fade" id="addClientModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('clients') }}">
+                {{ form.hidden_tag() }}
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Client</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        {{ form.name.label(class="form-label") }}
+                        {{ form.name(class="form-control", placeholder="Client Name") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.email.label(class="form-label") }}
+                        {{ form.email(class="form-control", placeholder="client@example.com") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.phone.label(class="form-label") }}
+                        {{ form.phone(class="form-control", placeholder="+91 98765 43210") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.address.label(class="form-label") }}
+                        {{ form.address(class="form-control", rows="3", placeholder="Address") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.gst_number.label(class="form-label") }}
+                        {{ form.gst_number(class="form-control", placeholder="GST Number (optional)") }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    {{ form.submit(class="btn btn-primary") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

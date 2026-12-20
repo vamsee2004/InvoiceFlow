@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Create Invoice - InvoiceFlow{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-plus me-2"></i>Create New Invoice</h2>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <form method="POST" id="invoiceForm">
+                    {{ form.hidden_tag() }}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            {{ form.client_id.label(class="form-label") }}
+                            {{ form.client_id(class="form-select") }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.invoice_date.label(class="form-label") }}
+                            {{ form.invoice_date(class="form-control", type="date") }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.due_date.label(class="form-label") }}
+                            {{ form.due_date(class="form-control", type="date") }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.tax_rate.label(class="form-label") }}
+                            {{ form.tax_rate(class="form-control", placeholder="18") }}
+                        </div>
+                    </div>
+
+                    <h6 class="mt-4 mb-3"><i class="fas fa-list me-2"></i>Invoice Items</h6>
+                    <div id="itemsContainer">
+                        {% for i in range(5) %}
+                        <div class="row g-2 item-row mb-2 align-items-end">
+                            <div class="col-md-4">
+                                <input type="text" name="item_description[]" class="form-control" placeholder="Description (e.g. Web Design)">
+                            </div>
+                            <div class="col-md-2">
+                                <input type="number" name="item_quantity[]" class="form-control" step="0.01" min="0" placeholder="Qty">
+                            </div>
+                            <div class="col-md-3">
+                                <input type="number" name="item_rate[]" class="form-control" step="0.01" min="0" placeholder="Rate">
+                            </div>
+                            <div class="col-md-2 d-flex align-items-center">
+                                <button type="button" class="btn btn-outline-danger w-100" onclick="removeItem(this)"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-outline-secondary mb-3" onclick="addItem()">
+                        <i class="fas fa-plus me-1"></i>Add Another Item
+                    </button>
+
+                    {{ form.notes.label(class="form-label mt-3") }}
+                    {{ form.notes(class="form-control", rows="3", placeholder="Terms and conditions...") }}
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" name="create_invoice" class="btn btn-primary btn-lg">
+                            <i class="fas fa-file-invoice me-2"></i>Create Invoice
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0">Preview</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <h5 id="previewSubtotal">{{ currency_symbol or '₹' }}0.00</h5>
+                    <p class="text-muted small">Subtotal</p>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Tax (18%)</span>
+                    <span id="previewTax">{{ currency_symbol or '₹' }}0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mb-4">
+                    <strong>Total</strong>
+                    <strong id="previewTotal">{{ currency_symbol or '₹' }}0.00</strong>
+                </div>
+                <div class="border-top pt-3">
+                    <p class="small text-muted">Add items above to see the total.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addItem() {
+    const container = document.getElementById('itemsContainer');
+    const row = document.createElement('div');
+    row.className = 'row g-2 item-row mb-2 align-items-end';
+    row.innerHTML = `
+        <div class="col-md-4">
+            <input type="text" name="item_description[]" class="form-control" placeholder="Description">
+        </div>
+        <div class="col-md-2">
+            <input type="number" name="item_quantity[]" class="form-control" step="0.01" min="0" placeholder="Qty">
+        </div>
+        <div class="col-md-3">
+            <input type="number" name="item_rate[]" class="form-control" step="0.01" min="0" placeholder="Rate">
+        </div>
+        <div class="col-md-1 d-flex align-items-center">
+            <button type="button" class="btn btn-outline-danger w-100" onclick="removeItem(this)"><i class="fas fa-trash"></i></button>
+        </div>
+    `;
+    container.appendChild(row);
+}
+
+function removeItem(btn) {
+    btn.closest('.item-row').remove();
+}
+
+document.querySelectorAll('input[name="item_quantity[]"], input[name="item_rate[]"]').forEach(input => {
+    input.addEventListener('input', updatePreview);
+});
+
+function updatePreview() {
+    let subtotal = 0;
+    document.querySelectorAll('.item-row').forEach(row => {
+        const qty = parseFloat(row.querySelector('input[name="item_quantity[]"]').value) || 0;
+        const rate = parseFloat(row.querySelector('input[name="item_rate[]"]').value) || 0;
+        subtotal += qty * rate;
+    });
+    const tax = subtotal * 0.18;
+    const total = subtotal + tax;
+    document.getElementById('previewSubtotal').textContent = '{{ current_user.currency_symbol or "₹" }}' + subtotal.toFixed(2);
+    document.getElementById('previewTax').textContent = '{{ current_user.currency_symbol or "₹" }}' + tax.toFixed(2);
+    document.getElementById('previewTotal').textContent = '{{ current_user.currency_symbol or "₹" }}' + total.toFixed(2);
+}
+</script>
+{% endblock %}

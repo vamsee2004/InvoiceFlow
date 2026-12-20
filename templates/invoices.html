@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Invoices - InvoiceFlow{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-file-invoice me-2"></i>All Invoices</h2>
+    <a href="{{ url_for('create_invoice') }}" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i>Create Invoice
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Client</th>
+                    <th>Date</th>
+                    <th>Due Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in invoices %}
+                <tr>
+                    <td><strong>{{ inv.invoice_number }}</strong></td>
+                    <td>{{ inv.client.name }}</td>
+                    <td>{{ inv.invoice_date.strftime('%d %b %Y') }}</td>
+                    <td>{{ inv.due_date.strftime('%d %b %Y') }}</td>
+                    <td>{{ current_user.currency_symbol or '₹' }}{{ "%.2f"|format(inv.total) }}</td>
+                    <td>
+                        <span class="badge bg-{{ 'danger' if inv.status == 'overdue' else 'success' if inv.status == 'paid' else 'warning' }}">
+                            {{ inv.status.title() }}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('download_pdf', invoice_id=inv.id) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-download"></i></a>
+                        {% if inv.status == 'pending' or inv.status == 'overdue' %}
+                        <a href="{{ url_for('send_reminder', invoice_id=inv.id) }}" class="btn btn-sm btn-outline-info"><i class="fas fa-envelope"></i></a>
+                        {% endif %}
+                        <a href="{{ url_for('record_payment', invoice_id=inv.id) }}" class="btn btn-sm btn-outline-success"><i class="fas fa-credit-card"></i></a>
+                        <a href="{{ url_for('view_invoice', invoice_id=inv.id) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-eye"></i></a>
+                        <form action="{{ url_for('delete_invoice', invoice_id=inv.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this invoice?')">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not invoices %}
+                <tr><td colspan="7" class="text-center text-muted">No invoices yet.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
