@@ -8,6 +8,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, date, timedelta
 import os
 import io
+import razorpay
 
 from config import Config
 from utils.pdf_generator import generate_invoice_pdf
@@ -15,6 +16,9 @@ from utils.email_sender import init_mail, send_payment_reminder
 
 app = Flask(__name__)
 app.config.from_object(Config)
+
+# Razorpay Client Setup
+razorpay_client = razorpay.Client(auth=(os.environ.get('RAZORPAY_KEY_ID', 'test_key'), os.environ.get('RAZORPAY_KEY_SECRET', 'test_secret')))
 
 db = SQLAlchemy(app)
 login_manager = LoginManager(app)
@@ -425,6 +429,48 @@ def settings():
         flash('Settings updated successfully!', 'success')
         return redirect(url_for('settings'))
     return render_template('settings.html', form=form)
+
+
+@app.route('/subscribe', methods=['GET', 'POST'])
+@login_required
+def subscribe():
+    amount = 49900  # Amount in paise (499 * 100)
+    currency = 'INR'
+    notes = {'email': current_user.email, 'plan': 'Pro'}
+
+    # Create Order
+    razorpay_order = razorpay_client.order.create({
+        'amount': amount,
+        'currency': currency,
+        'notes': notes,
+        'payment_capture': '1'
+    })
+
+    order_id = razorpay_order['id']
+
+    return render_template('subscribe.html',
+                           order_id=order_id,
+                           amount=amount,
+                           key_id=os.environ.get('RAZORPAY_KEY_ID', 'test_key'),
+                           business_name="InvoiceFlow Pro")
+
+
+@app.route('/payment/callback', methods=['POST'])
+def payment_callback():
+    # Verification of payment signature
+    params_dict = {
+        'razorpay_order_id': request.form.get('razorpay_order_id'),
+        'razorpay_payment_id': request.form.get('razorpay_payment_id'),
+        'razorpay_signature': request.form.get('razorpay_signature')
+    }
+
+    try:
+        razorpay_client.utility.verify_payment_signature(params_dict)
+        flash('Subscription successful! Welcome to Pro.', 'success')
+        return redirect(url_for('dashboard'))
+    except:
+        flash('Payment verification failed. Please try again.', 'danger')
+        return redirect(url_for('subscribe'))
 
 
 # ==================== INITIALIZE DATABASE ====================
