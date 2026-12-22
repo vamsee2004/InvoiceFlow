@@ -13,6 +13,7 @@ import razorpay
 from config import Config
 from utils.pdf_generator import generate_invoice_pdf
 from utils.email_sender import init_mail, send_payment_reminder
+from ui import init_ui
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -24,6 +25,7 @@ db = SQLAlchemy(app)
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
 init_mail(app)
+init_ui(app)
 login_manager.login_message = 'Please log in to access this page.'
 login_manager.login_message_category = 'warning'
 
@@ -335,7 +337,7 @@ def view_invoice(invoice_id):
 @login_required
 def download_pdf(invoice_id):
     invoice = Invoice.query.filter_by(id=invoice_id, user_id=current_user.id).first_or_404()
-    pdf_buffer = generate_invoice_pdf(invoice)
+    pdf_buffer = generate_invoice_pdf(invoice, request.args.get('template', 'classic'))
     return send_file(
         pdf_buffer,
         mimetype='application/pdf',
@@ -363,6 +365,8 @@ def record_payment(invoice_id):
     invoice = Invoice.query.filter_by(id=invoice_id, user_id=current_user.id).first_or_404()
     form = PaymentForm()
     if form.validate_on_submit():
+        # Read earlier payments before adding the new one, so it isn't counted twice.
+        already_paid = sum(p.amount for p in invoice.payments)
         payment = Payment(
             invoice_id=invoice.id,
             amount=form.amount.data,
@@ -373,8 +377,8 @@ def record_payment(invoice_id):
         )
         db.session.add(payment)
 
-        total_paid = sum(p.amount for p in invoice.payments) + form.amount.data
-        if total_paid >= invoice.total:
+        total_paid = already_paid + float(form.amount.data)
+        if total_paid >= invoice.total - 0.005:
             invoice.status = 'paid'
         db.session.commit()
         flash('Payment recorded successfully!', 'success')

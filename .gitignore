@@ -57,3 +57,5 @@ logs/
 .coverage
 htmlcov/
 .pytest_cache/
+# Frontend
+node_modules/

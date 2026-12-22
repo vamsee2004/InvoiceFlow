@@ -1,0 +1,15 @@
+{% macro invoice_rows(list) -%}
+{%- set rows = [] -%}
+{%- for i in list -%}
+{%- set _ = rows.append({
+    'id': i.id, 'number': i.invoice_number, 'client': i.client.name,
+    'date': i.invoice_date.isoformat(), 'due': i.due_date.isoformat(), 'total': i.total, 'status': i.status,
+    'urls': {
+        'view': url_for('view_invoice', invoice_id=i.id), 'pdf': url_for('download_pdf', invoice_id=i.id),
+        'remind': url_for('send_reminder', invoice_id=i.id), 'pay': url_for('record_payment', invoice_id=i.id),
+        'remove': url_for('delete_invoice', invoice_id=i.id)
+    }
+}) -%}
+{%- endfor -%}
+{{ rows|tojson }}
+{%- endmacro %}

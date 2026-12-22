@@ -7,7 +7,15 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.lib.enums import TA_RIGHT, TA_LEFT, TA_CENTER
 
 
-def generate_invoice_pdf(invoice):
+# accent: titles and rules; band: heading background; band_text: heading text
+THEMES = {
+    'classic': {'accent': '#1a237e', 'band': '#1a237e', 'band_text': '#ffffff', 'grid': True},
+    'modern': {'accent': '#0f766e', 'band': '#e6f4f2', 'band_text': '#0f766e', 'grid': False},
+    'minimal': {'accent': '#111111', 'band': '#ffffff', 'band_text': '#111111', 'grid': False},
+}
+
+
+def generate_invoice_pdf(invoice, template='classic'):
     """Generate a professional PDF invoice and return a BytesIO buffer."""
     buffer = BytesIO()
 
@@ -16,6 +24,12 @@ def generate_invoice_pdf(invoice):
     client = invoice.client
 
     currency = user.currency_symbol or '₹'
+    # The built-in PDF fonts have no rupee glyph (it prints as a black box).
+    currency = currency.replace('₹', 'Rs.')
+
+    theme = THEMES.get(template, THEMES['classic'])
+    accent = colors.HexColor(theme['accent'])
+    band = colors.HexColor(theme['band'])
 
     doc = SimpleDocTemplate(
         buffer,
@@ -35,7 +49,7 @@ def generate_invoice_pdf(invoice):
         'InvoiceTitle',
         parent=styles['Heading1'],
         fontSize=24,
-        textColor=colors.HexColor('#1a237e'),
+        textColor=accent,
         alignment=TA_LEFT,
         spaceAfter=5
     )
@@ -52,7 +66,7 @@ def generate_invoice_pdf(invoice):
         'SectionHeading',
         parent=styles['Heading2'],
         fontSize=12,
-        textColor=colors.HexColor('#ffffff'),
+        textColor=colors.HexColor(theme['band_text']),
         alignment=TA_LEFT,
         spaceAfter=6
     )
@@ -81,7 +95,7 @@ def generate_invoice_pdf(invoice):
                 'InvoiceLabel',
                 parent=styles['Normal'],
                 fontSize=16,
-                textColor=colors.HexColor('#1a237e'),
+                textColor=accent,
                 alignment=TA_RIGHT,
                 fontName='Helvetica-Bold'
             ))
@@ -103,14 +117,14 @@ def generate_invoice_pdf(invoice):
         ]
     ]
 
-    header_table = Table(header_data, colWidths=[130 * mm, 55 * mm])
+    header_table = Table(header_data, colWidths=[125 * mm, 55 * mm])
     header_table.setStyle(TableStyle([
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('LEFTPADDING', (0, 0), (-1, -1), 0),
         ('RIGHTPADDING', (0, 0), (-1, -1), 0),
         ('TOPPADDING', (0, 0), (-1, -1), 0),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
-        ('LINEBELOW', (0, 1), (-1, 1), 2, colors.HexColor('#1a237e')),
+        ('LINEBELOW', (0, 1), (-1, 1), 2, accent),
     ]))
     story.append(header_table)
     story.append(Spacer(1, 10))
@@ -128,9 +142,9 @@ def generate_invoice_pdf(invoice):
         ), ""]
     ]
 
-    client_table = Table(client_data, colWidths=[130 * mm, 55 * mm])
+    client_table = Table(client_data, colWidths=[125 * mm, 55 * mm])
     client_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (0, 0), colors.HexColor('#1a237e')),
+        ('BACKGROUND', (0, 0), (0, 0), band),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('LEFTPADDING', (0, 0), (-1, -1), 6),
         ('TOPPADDING', (0, 0), (-1, -1), 6),
@@ -168,21 +182,21 @@ def generate_invoice_pdf(invoice):
     item_data.append([
         Paragraph("<b>TOTAL</b>", ParagraphStyle('total_label', parent=normal_style, fontName='Helvetica-Bold', fontSize=11)),
         "", "",
-        Paragraph(f"<b>{currency} {invoice.total:,.2f}</b>", ParagraphStyle('total_val', parent=right_style, fontName='Helvetica-Bold', fontSize=12, textColor=colors.HexColor('#1a237e')))
+        Paragraph(f"<b>{currency} {invoice.total:,.2f}</b>", ParagraphStyle('total_val', parent=right_style, fontName='Helvetica-Bold', fontSize=12, textColor=accent))
     ])
 
-    items_table = Table(item_data, colWidths=[70 * mm, 20 * mm, 35 * mm, 35 * mm], repeatRows=1)
+    items_table = Table(item_data, colWidths=[90 * mm, 20 * mm, 35 * mm, 35 * mm], repeatRows=1)
     items_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1a237e')),
-        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cccccc')),
+        ('BACKGROUND', (0, 0), (-1, 0), band),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.HexColor(theme['band_text'])),
+        ('GRID' if theme['grid'] else 'LINEBELOW', (0, 0), (-1, -1), 0.5, colors.HexColor('#cccccc')),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('LEFTPADDING', (0, 0), (-1, -1), 6),
         ('RIGHTPADDING', (0, 0), (-1, -1), 6),
         ('TOPPADDING', (0, 0), (-1, -1), 6),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
         ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#f5f5f5')),
-        ('LINEABOVE', (0, -1), (-1, -1), 1.5, colors.HexColor('#1a237e')),
+        ('LINEABOVE', (0, -1), (-1, -1), 1.5, accent),
     ]))
     story.append(items_table)
     story.append(Spacer(1, 15))
@@ -202,9 +216,9 @@ def generate_invoice_pdf(invoice):
             normal_style
         ), ""]
     ]
-    terms_table = Table(terms_data, colWidths=[130 * mm, 55 * mm])
+    terms_table = Table(terms_data, colWidths=[125 * mm, 55 * mm])
     terms_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (0, 0), colors.HexColor('#1a237e')),
+        ('BACKGROUND', (0, 0), (0, 0), band),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('LEFTPADDING', (0, 0), (-1, -1), 6),
         ('TOPPADDING', (0, 0), (-1, -1), 6),

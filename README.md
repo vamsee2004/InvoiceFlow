@@ -173,3 +173,16 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 For customization, deployment help, or bulk licensing, open an issue or contact the repository owner.
 
 **Built with Python, Flask, SQLite, ReportLab, and Bootstrap 5**
+---
+
+## 🧩 React interface
+
+The screens are React (source in `frontend/src`). Flask still handles routes, forms and the database; each template passes its page data to React.
+
+The built files in `static/app/` are committed, so deploying needs only Python. After editing anything in `frontend/src`, rebuild and commit:
+
+```bash
+cd frontend
+npm install
+npm run build
+```

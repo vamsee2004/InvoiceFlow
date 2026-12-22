@@ -1,49 +1,11 @@
 {% extends "base.html" %}
-
 {% block title %}Record Payment - InvoiceFlow{% endblock %}
-
-{% block content %}
-<div class="row justify-content-center mt-4">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h5 class="card-title mb-4">Record Payment</h5>
-                <div class="alert alert-info mb-4">
-                    <strong>Invoice:</strong> {{ invoice.invoice_number }}<br>
-                    <strong>Client:</strong> {{ invoice.client.name }}<br>
-                    <strong>Total:</strong> {{ current_user.currency_symbol or '₹' }}{{ "%.2f"|format(invoice.total) }}<br>
-                    <strong>Already Paid:</strong> {{ current_user.currency_symbol or '₹' }}{{ "%.2f"|format(sum(p.amount for p in invoice.payments)) }}<br>
-                    <strong>Remaining:</strong> {{ current_user.currency_symbol or '₹' }}{{ "%.2f"|format(invoice.total - sum(p.amount for p in invoice.payments)) }}
-                </div>
-                <form method="POST">
-                    {{ form.hidden_tag() }}
-                    <div class="mb-3">
-                        {{ form.amount.label(class="form-label") }}
-                        {{ form.amount(class="form-control", placeholder="Amount to pay") }}
-                    </div>
-                    <div class="mb-3">
-                        {{ form.payment_date.label(class="form-label") }}
-                        {{ form.payment_date(class="form-control", type="date") }}
-                    </div>
-                    <div class="mb-3">
-                        {{ form.payment_method.label(class="form-label") }}
-                        {{ form.payment_method(class="form-select") }}
-                    </div>
-                    <div class="mb-3">
-                        {{ form.transaction_id.label(class="form-label") }}
-                        {{ form.transaction_id(class="form-control", placeholder="Transaction ID (optional)") }}
-                    </div>
-                    <div class="mb-3">
-                        {{ form.notes.label(class="form-label") }}
-                        {{ form.notes(class="form-control", rows="2", placeholder="Notes (optional)") }}
-                    </div>
-                    {{ form.submit(class="btn btn-success w-100 py-2") }}
-                </form>
-                <p class="text-center mt-3">
-                    <a href="{{ url_for('view_invoice', invoice_id=invoice.id) }}" class="btn btn-outline-secondary">Cancel</a>
-                </p>
-            </div>
-        </div>
-    </div>
-</div>
-{% endblock %}
+{% block data %}{{ {
+    'page': 'recordPayment',
+    'form': form|form_data,
+    'invoice': {
+        'number': invoice.invoice_number, 'client': invoice.client.name, 'total': invoice.total,
+        'paid': invoice.payments|sum(attribute='amount'),
+        'url': url_for('view_invoice', invoice_id=invoice.id)
+    }
+}|tojson }}{% endblock %}
